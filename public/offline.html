@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0c0a09" />
+    <title>Hors connexion · CoiffureIA</title>
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: #0c0a09;
+        color: #e7e2dc;
+        font-family: system-ui, sans-serif;
+        text-align: center;
+      }
+      main { max-width: 22rem; }
+      img { width: 72px; height: 72px; }
+      h1 { margin: 16px 0 8px; font-size: 1.25rem; }
+      p { margin: 0 0 24px; color: #a19a92; line-height: 1.5; }
+      button {
+        min-height: 48px;
+        padding: 0 24px;
+        border: 0;
+        border-radius: 16px;
+        background: #e8896b;
+        color: #0c0a09;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:focus-visible { outline: 2px solid #f0a58a; outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" alt="" />
+      <h1>Vous êtes hors connexion</h1>
+      <p>CoiffureIA a besoin d'internet pour créer votre coupe. Vérifiez votre réseau, puis réessayez.</p>
+      <button type="button" onclick="location.reload()">Réessayer</button>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+# dépendances
+/node_modules
+
+# next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# env : seul l'exemple est versionné
+.env*
+!.env.example
+
+# divers
+.DS_Store
+.vercel
+npm-debug.log*
+
+# MediaPipe wasm (généré par scripts/copy-mediapipe-wasm.mjs)
+/public/mediapipe/
+
+certificates
+# photo de test personnelle (jamais versionnée)
+/1.jpeg

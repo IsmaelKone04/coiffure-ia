@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink-950: #0c0a09;
+  --color-ink-900: #161311;
+  --color-ink-800: #221e1b;
+  --color-ink-700: #35302b;
+  --color-ink-400: #a19a92;
+  --color-ink-200: #e7e2dc;
+
+  --color-brand-300: #f6b89f;
+  --color-brand-400: #f0a58a;
+  --color-brand-500: #e8896b;
+  --color-brand-600: #d26c4e;
+
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Progression estimée d'une génération : monte vite puis ralentit, sans jamais atteindre 100 % avant la vraie fin. */
+@keyframes progress-fill {
+  from {
+    width: 4%;
+  }
+  to {
+    width: 94%;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility tap {
+  /* Retour tactile immédiat : léger enfoncement, sans délai de 300 ms ni zoom double-tap. */
+  touch-action: manipulation;
+  transition: transform 160ms var(--ease-spring), background-color 160ms, opacity 160ms;
+  &:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-ink-950);
+    color: var(--color-ink-200);
+    /* Bloque le rebond / pull-to-refresh qui casse l'illusion d'app native. */
+    overscroll-behavior: none;
+  }
+
+  /* Anneau de focus visible au clavier uniquement (pas au toucher). */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-400);
+    outline-offset: 2px;
+  }
+
+  button,
+  label {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
