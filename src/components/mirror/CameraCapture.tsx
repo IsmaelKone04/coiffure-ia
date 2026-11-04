@@ -90,7 +90,10 @@ export function CameraCapture({ onCapture, onClose }: CameraCaptureProps) {
   }
 
   return (
-    <div className="relative size-full bg-ink-950">
+    // Mobile : plein écran avec un cadre portrait 3:4 (le stage inline est trop bas et ne montre qu'une bande du visage).
+    // Grand écran : reste dans le stage.
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink-950 lg:static lg:size-full lg:place-items-stretch">
+      <div className="relative aspect-3/4 w-[min(100%,calc(100dvh*3/4))] overflow-hidden bg-ink-950 lg:aspect-auto lg:size-full">
       {error ? (
         <div className="flex size-full flex-col items-center justify-center gap-4 p-6 text-center">
           <p role="alert" className="text-sm text-brand-300">
@@ -147,6 +150,7 @@ export function CameraCapture({ onCapture, onClose }: CameraCaptureProps) {
           </div>
         </>
       )}
+      </div>
     </div>
   );
 }
