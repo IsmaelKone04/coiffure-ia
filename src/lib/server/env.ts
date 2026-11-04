@@ -19,6 +19,42 @@ export function getHfToken(): `hf_${string}` {
   return token as `hf_${string}`;
 }
 
+const HF_TOKEN_RE = /^hf_[A-Za-z0-9]+$/;
+/** Noms de variables des jetons Hugging Face, dans l'ordre d'essai : HF_API_TOKEN, puis HF_API_TOKEN_2 à _5. */
+const HF_TOKEN_KEYS = ["HF_API_TOKEN", "HF_API_TOKEN_2", "HF_API_TOKEN_3", "HF_API_TOKEN_4", "HF_API_TOKEN_5"] as const;
+
+/**
+ * Jetons Hugging Face valides, avec l'identifiant de moteur de chacun (`hf`, `hf-2`…).
+ * Le quota ZeroGPU est décompté par compte : chaque jeton supplémentaire est un moteur de relais à part entière.
+ */
+export function hfTokens(env: Record<string, string | undefined> = process.env): { id: string; token: `hf_${string}` }[] {
+  return HF_TOKEN_KEYS.flatMap((key, i) => {
+    const token = env[key]?.trim();
+    return token && HF_TOKEN_RE.test(token) ? [{ id: i === 0 ? "hf" : `hf-${i + 1}`, token: token as `hf_${string}` }] : [];
+  });
+}
+
+export interface CloudflareConfig {
+  accountId: string;
+  apiToken: string;
+}
+
+/** Identifiants Cloudflare Workers AI (offre gratuite : 10 000 « neurons » par jour) ; `null` si absents ou incomplets. */
+export function cloudflareConfig(env: Record<string, string | undefined> = process.env): CloudflareConfig | null {
+  const accountId = env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const apiToken = env.CLOUDFLARE_API_TOKEN?.trim();
+  return accountId && apiToken ? { accountId, apiToken } : null;
+}
+
+/** Familles de moteurs reconnues par `GENERATION_PROVIDERS`. */
+export const PROVIDER_GROUPS = ["hf", "cloudflare"] as const;
+
+/** Ordre d'essai des moteurs (`GENERATION_PROVIDERS`, ex. « hf,cloudflare ») ; par défaut Hugging Face puis Cloudflare. */
+export function providerOrder(env: Record<string, string | undefined> = process.env): string[] {
+  const raw = env.GENERATION_PROVIDERS?.trim();
+  return (raw ? raw.split(",") : [...PROVIDER_GROUPS]).map((s) => s.trim().toLowerCase()).filter(Boolean);
+}
+
 /** Space Hugging Face d'essayage virtuel (endpoint `/tryon`). Configurable pour basculer vite s'il disparaît. */
 export function getTryOnSpaceId(): string {
   return process.env.HF_TRYON_SPACE_ID?.trim() || "yisol/IDM-VTON";
@@ -32,9 +68,25 @@ export function getSpaceId(): string {
 /** Problèmes de configuration détectables sans rien appeler ; vide si tout est bon. Pur, donc testable. */
 export function envProblems(env: Record<string, string | undefined> = process.env): string[] {
   const problems: string[] = [];
-  const token = env.HF_API_TOKEN?.trim();
-  if (!token) problems.push("HF_API_TOKEN manquant : la génération renverra 503.");
-  else if (!/^hf_[A-Za-z0-9]+$/.test(token)) problems.push("HF_API_TOKEN invalide : il doit commencer par « hf_ » (guillemets ou espaces ?).");
+  for (const key of HF_TOKEN_KEYS) {
+    const value = env[key]?.trim();
+    if (value && !HF_TOKEN_RE.test(value)) problems.push(`${key} invalide : il doit commencer par « hf_ » (guillemets ou espaces ?).`);
+  }
+  const cfAccount = env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const cfToken = env.CLOUDFLARE_API_TOKEN?.trim();
+  if (Boolean(cfAccount) !== Boolean(cfToken)) {
+    problems.push("Cloudflare à moitié configuré : CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_API_TOKEN vont ensemble (moteur de secours ignoré).");
+  }
+  const unknown = providerOrder(env).filter((name) => !(PROVIDER_GROUPS as readonly string[]).includes(name));
+  if (unknown.length > 0) {
+    problems.push(`GENERATION_PROVIDERS : moteur inconnu (${unknown.join(", ")}). Valeurs possibles : ${PROVIDER_GROUPS.join(", ")}.`);
+  }
+  // Aucun moteur utilisable (ni jeton HF valide, ni Cloudflare complet) : on le dit, sauf si un jeton mal formé a déjà été signalé.
+  const configured =
+    (providerOrder(env).includes("hf") && hfTokens(env).length > 0) || (providerOrder(env).includes("cloudflare") && cfAccount && cfToken);
+  if (!configured && problems.length === 0) {
+    problems.push("Aucun moteur IA configuré (HF_API_TOKEN, ou CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_API_TOKEN) : la génération renverra 503.");
+  }
   for (const key of ["HF_SPACE_ID", "HF_TRYON_SPACE_ID"]) {
     const v = env[key]?.trim();
     if (v && !/^[\w.-]+\/[\w.-]+$/.test(v)) problems.push(`${key} invalide : format attendu « auteur/nom-du-space ».`);

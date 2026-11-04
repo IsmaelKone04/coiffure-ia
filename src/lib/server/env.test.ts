@@ -16,4 +16,20 @@ describe("envProblems", () => {
   it("refuse un secret exposé via NEXT_PUBLIC_", () => {
     expect(envProblems({ HF_API_TOKEN: "hf_a", NEXT_PUBLIC_HF_TOKEN: "x" })).toHaveLength(1);
   });
+  it("accepte Cloudflare comme seul moteur, et signale le manque de tout moteur", () => {
+    expect(envProblems({ CLOUDFLARE_ACCOUNT_ID: "a", CLOUDFLARE_API_TOKEN: "t" })).toEqual([]);
+    expect(envProblems({})[0]).toMatch(/Aucun moteur/);
+  });
+  it("signale un Cloudflare à moitié configuré", () => {
+    const p = envProblems({ HF_API_TOKEN: "hf_a", CLOUDFLARE_API_TOKEN: "t" });
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatch(/Cloudflare/);
+  });
+  it("signale un jeton de relais mal collé et un moteur inconnu dans GENERATION_PROVIDERS", () => {
+    expect(envProblems({ HF_API_TOKEN: "hf_a", HF_API_TOKEN_2: "pas-un-token" })[0]).toMatch(/HF_API_TOKEN_2 invalide/);
+    expect(envProblems({ HF_API_TOKEN: "hf_a", GENERATION_PROVIDERS: "hf,openai" })[0]).toMatch(/openai/);
+  });
+  it("signale GENERATION_PROVIDERS qui exclut tous les moteurs configurés", () => {
+    expect(envProblems({ HF_API_TOKEN: "hf_a", GENERATION_PROVIDERS: "cloudflare" })[0]).toMatch(/Aucun moteur/);
+  });
 });

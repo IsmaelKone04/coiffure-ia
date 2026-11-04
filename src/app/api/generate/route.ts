@@ -2,9 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { buildHairPrompt, getHairColor } from "@/lib/hairColors";
 import { getHairstyle } from "@/lib/hairstyles";
 import { compositeResult, prepareInputs } from "@/lib/server/compose";
-import { getHfToken, getSpaceId, MissingTokenError } from "@/lib/server/env";
+import { buildProviders } from "@/lib/server/engines";
 import { GenerationError } from "@/lib/server/errors";
-import { inpaint } from "@/lib/server/hfSpace";
+import { inpaintWithFallback } from "@/lib/server/fallback";
 import { logEvent } from "@/lib/server/log";
 import { clientIp } from "@/lib/server/clientIp";
 import { checkRateLimit } from "@/lib/server/rateLimit";
@@ -47,12 +47,10 @@ export async function POST(req: NextRequest) {
     return fail("Origine non autorisée.", 403);
   }
 
-  // Le token ne sort jamais de ce fichier : ni dans la réponse, ni dans les logs.
-  let token: `hf_${string}`;
-  try {
-    token = getHfToken();
-  } catch (err) {
-    if (err instanceof MissingTokenError) console.error("[generate]", err.message);
+  // Les clés (Hugging Face, Cloudflare) ne sortent jamais du serveur : ni dans la réponse, ni dans les logs.
+  const providers = buildProviders();
+  if (providers.length === 0) {
+    console.error("[generate] Aucun moteur IA configuré (HF_API_TOKEN, ou CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_API_TOKEN).");
     return fail("La génération n'est pas configurée sur le serveur.", 503);
   }
 
@@ -97,9 +95,8 @@ export async function POST(req: NextRequest) {
   const started = Date.now();
   try {
     const prep = await prepareInputs(imageBytes, maskBytes);
-    const generated = await inpaint({
-      spaceId: getSpaceId(),
-      token,
+    // Hugging Face d'abord ; si son quota du jour est épuisé (ou s'il est en panne), le moteur suivant prend le relais.
+    const { image: generated, provider } = await inpaintWithFallback(providers, {
       image: prep.modelImage,
       layer: prep.modelLayer,
       prompt: buildHairPrompt(style.prompt, colorId),
@@ -107,7 +104,7 @@ export async function POST(req: NextRequest) {
       timeoutMs: GENERATION_TIMEOUT_MS,
     });
     const result = await compositeResult(prep, generated);
-    logEvent({ event: "generate.ok", status: 200, ms: Date.now() - started, styleId, colorId: colorId ?? undefined });
+    logEvent({ event: "generate.ok", status: 200, ms: Date.now() - started, styleId, colorId: colorId ?? undefined, provider });
 
     return new Response(new Uint8Array(result), {
       headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" },

@@ -4,7 +4,7 @@ import { AppHeader } from "@/components/layout/AppHeader";
 
 export const metadata: Metadata = {
   title: "Confidentialité",
-  description: "Ce que CoiffureIA fait de votre photo : analyse sur votre appareil, génération via Hugging Face, rien n'est conservé.",
+  description: "Ce que CoiffureIA fait de votre photo : analyse sur votre appareil, génération via Hugging Face ou Cloudflare, rien n'est conservé.",
 };
 
 const heading = "text-sm font-semibold tracking-wide text-ink-400 uppercase";
@@ -44,6 +44,11 @@ export default function ConfidentialitePage() {
             hébergé sur Hugging Face pour générer l&apos;image. Notre serveur ne les écrit nulle part et ne les journalise pas. Hugging Face
             applique ses propres conditions : n&apos;envoyez pas de photo que vous ne voudriez pas voir transiter par ce service, ni de photo
             d&apos;une personne sans son accord.
+          </p>
+          <p className={text}>
+            Quand Hugging Face est indisponible ou que son quota gratuit du jour est épuisé, un second service, Cloudflare Workers AI, peut
+            prendre le relais : la photo (alors réduite à 512 px) et le masque lui sont envoyés. Si le premier service a échoué en cours de
+            route, un même essai peut donc passer par les deux. Cloudflare applique ses propres conditions, avec les mêmes précautions à prendre.
           </p>
         </section>
 

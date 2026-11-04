@@ -10,6 +10,8 @@ export type LogFields = {
   ms?: number;
   styleId?: string;
   colorId?: string;
+  /** Moteur IA qui a répondu (identifiant, jamais de clé). */
+  provider?: string;
   reason?: string;
 };
 
