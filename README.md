@@ -37,14 +37,18 @@ Node 20.9 ou plus. Sur un poste d'entreprise avec proxy TLS, `npm run dev` activ
 
 Au démarrage, `src/instrumentation.ts` signale dans les logs les variables manquantes.
 
-## Déploiement (Vercel)
+## Déploiement (Render, offre gratuite)
 
-1. Importer le dépôt GitHub dans Vercel (framework Next.js détecté, aucune option à changer).
-2. Renseigner les variables ci-dessus dans *Project Settings → Environment Variables*.
-3. Déployer. Le service worker (`public/sw.js`) et la CSP (`next.config.ts`) ne s'activent qu'en production.
+Le fichier `render.yaml` décrit le service (Node, `npm ci && npm run build`, `npm start`).
 
-Limites à connaître : le corps d'une requête est plafonné à 4,5 Mo sur Vercel (la photo est compressée côté client en conséquence) ;
+1. Sur render.com, *New → Blueprint*, puis choisir le dépôt GitHub (autoriser l'application Render si besoin).
+2. Saisir `HF_API_TOKEN` quand Render le demande (et, en option, les variables Upstash).
+3. Valider : chaque push sur `main` redéploie automatiquement.
+
+Limites à connaître : l'offre gratuite met le service en veille après ~15 min d'inactivité (premier chargement ~30 s) et dispose de 512 Mo de RAM ;
 la génération dépend du quota gratuit ZeroGPU du Space, d'où la limite de débit et le message « réessayez dans… ».
+Le service worker et la CSP ne s'activent qu'en production (HTTPS fourni par Render). Les `maxDuration` des routes ne s'appliquent qu'à Vercel.
+Le code reste compatible Vercel (en-têtes d'IP gérés), sans en dépendre.
 
 ## Architecture rapide
 
