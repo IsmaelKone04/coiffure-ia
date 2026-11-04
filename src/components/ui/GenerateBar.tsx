@@ -26,7 +26,8 @@ export function GenerateBar() {
               : `Prêt : ${style.label}`;
 
   return (
-    <div className="space-y-2 px-4 pt-4">
+    // Mobile : collé en bas de l'écran pour que le bouton reste atteignable quand la page défile.
+    <div className="sticky bottom-0 z-10 mt-2 space-y-2 bg-ink-900/95 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:static lg:mt-0 lg:bg-transparent lg:pt-4 lg:pb-0 lg:backdrop-blur-none">
       <button
         type="button"
         disabled={!ready || generating}

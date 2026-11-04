@@ -54,12 +54,12 @@ export function CompareSlider({ before, after, beforeAlt, afterAlt }: CompareSli
     >
       {/* Object URL locaux : next/image n'apporte rien sur un blob:. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={after} alt={afterAlt} className="absolute inset-0 size-full object-cover" decoding="async" draggable={false} />
+      <img src={after} alt={afterAlt} className="absolute inset-0 size-full object-contain" decoding="async" draggable={false} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={before}
         alt={beforeAlt}
-        className="absolute inset-0 size-full object-cover"
+        className="absolute inset-0 size-full object-contain"
         style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
         decoding="async"
         draggable={false}

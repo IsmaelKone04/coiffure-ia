@@ -158,7 +158,8 @@ export function MirrorStage() {
     "tap flex cursor-pointer flex-col items-center gap-2 rounded-2xl bg-brand-500 py-4 font-medium text-ink-950 hover:bg-brand-400";
 
   return (
-    <div className="flex min-h-0 flex-1 px-4 pb-4">
+    // Hauteur minimale sur mobile : sans elle le stage se réduit à ce que laisse le choix de coiffure.
+    <div className="flex min-h-[max(46dvh,16rem)] flex-1 px-4 pb-4 lg:min-h-0">
       <div className="relative flex w-full overflow-hidden rounded-[2rem] bg-ink-900 ring-1 ring-ink-800">
         {photoUrl ? (
           <>
@@ -182,7 +183,8 @@ export function MirrorStage() {
                         ? `Résultat : ${resultStyle?.label ?? "nouvelle coupe"}`
                         : "Votre selfie"
                   }
-                  className="size-full object-cover"
+                  // object-contain + absolute : la photo entière reste visible (cheveux compris), quelle que soit la forme du stage.
+                  className="absolute inset-0 size-full object-contain"
                   decoding="async"
                 />
               </>
@@ -254,7 +256,7 @@ export function MirrorStage() {
               <div
                 role="group"
                 aria-label="Affichage"
-                className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1 rounded-full bg-ink-950/70 p-1 backdrop-blur"
+                className="absolute bottom-3 left-1/2 flex max-w-[calc(100%-1rem)] -translate-x-1/2 gap-0.5 rounded-full bg-ink-950/70 p-1 backdrop-blur sm:gap-1"
               >
                 {tabs.map((tab) => (
                   <button
@@ -262,7 +264,7 @@ export function MirrorStage() {
                     type="button"
                     aria-pressed={view === tab.value}
                     onClick={() => key && setChoice({ key, view: tab.value })}
-                    className="tap rounded-full px-4 py-1.5 text-sm font-medium text-ink-200 aria-pressed:bg-white aria-pressed:text-ink-950"
+                    className="tap rounded-full px-3 py-1.5 text-sm font-medium text-ink-200 aria-pressed:bg-white aria-pressed:text-ink-950 sm:px-4"
                   >
                     {tab.label}
                   </button>
@@ -270,7 +272,7 @@ export function MirrorStage() {
                 <button
                   type="button"
                   onClick={() => setEditing(true)}
-                  className="tap flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-brand-300 hover:text-brand-200"
+                  className="tap flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium text-brand-300 hover:text-brand-200 sm:px-3"
                 >
                   <Paintbrush className="size-4" aria-hidden />
                   Retoucher
