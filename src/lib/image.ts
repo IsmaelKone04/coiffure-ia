@@ -1,6 +1,16 @@
 /** Côté max de l'image de travail : assez fin pour la segmentation, léger pour un mobile et le futur envoi à l'API. */
 export const WORK_MAX_SIDE = 1024;
 
+const IMAGE_EXTENSION = /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i;
+
+/**
+ * Vrai si le fichier est une image. Certains navigateurs Android donnent un type MIME vide pour un fichier de la galerie :
+ * on se fie alors à l'extension, et le décodage tranche ensuite (une fausse image est refusée avec un message clair).
+ */
+export function isImageFile(file: { type: string; name: string }): boolean {
+  return file.type ? file.type.startsWith("image/") : IMAGE_EXTENSION.test(file.name);
+}
+
 async function decode(blob: Blob): Promise<ImageBitmap> {
   try {
     // "from-image" applique l'orientation EXIF : sans cela, un selfie pris en portrait arrive couché sur certains navigateurs.

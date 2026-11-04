@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { generateHairstyle } from "@/lib/generate";
-import { loadWorkCanvas } from "@/lib/image";
+import { isImageFile, loadWorkCanvas } from "@/lib/image";
 import { loadPhoto, removePhoto, savePhoto } from "@/lib/photoStore";
 import { DEFAULT_COLOR_ID } from "@/lib/hairColors";
 import { getHairstyle } from "@/lib/hairstyles";
@@ -225,7 +225,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
   const setPhotoFromFile = useCallback(
     (file: File) => {
-      if (!file.type.startsWith("image/")) {
+      if (!isImageFile(file)) {
         setUploadError("Ce fichier n'est pas une image.");
         return;
       }
