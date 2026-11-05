@@ -9,11 +9,11 @@ describe("buildProviders", () => {
   });
 
   it("ajoute Cloudflare en secours quand ses deux identifiants sont présents", () => {
-    expect(ids({ HF_API_TOKEN: "hf_abc", CLOUDFLARE_ACCOUNT_ID: "a", CLOUDFLARE_API_TOKEN: "t" })).toEqual(["hf", "cloudflare"]);
+    expect(ids({ HF_API_TOKEN: "hf_abc", CLOUDFLARE_ACCOUNT_ID: "0123456789abcdef0123456789abcdef", CLOUDFLARE_API_TOKEN: "t" })).toEqual(["hf", "cloudflare"]);
   });
 
   it("ignore un Cloudflare incomplet", () => {
-    expect(ids({ HF_API_TOKEN: "hf_abc", CLOUDFLARE_ACCOUNT_ID: "a" })).toEqual(["hf"]);
+    expect(ids({ HF_API_TOKEN: "hf_abc", CLOUDFLARE_ACCOUNT_ID: "0123456789abcdef0123456789abcdef" })).toEqual(["hf"]);
   });
 
   it("chaque jeton Hugging Face supplémentaire est un moteur de relais, dans l'ordre", () => {
@@ -25,14 +25,14 @@ describe("buildProviders", () => {
   });
 
   it("GENERATION_PROVIDERS fixe l'ordre, et permet de tester un moteur seul", () => {
-    const env = { HF_API_TOKEN: "hf_a", CLOUDFLARE_ACCOUNT_ID: "a", CLOUDFLARE_API_TOKEN: "t" };
+    const env = { HF_API_TOKEN: "hf_a", CLOUDFLARE_ACCOUNT_ID: "0123456789abcdef0123456789abcdef", CLOUDFLARE_API_TOKEN: "t" };
     expect(ids({ ...env, GENERATION_PROVIDERS: "cloudflare,hf" })).toEqual(["cloudflare", "hf"]);
     expect(ids({ ...env, GENERATION_PROVIDERS: "cloudflare" })).toEqual(["cloudflare"]);
     expect(ids({ ...env, GENERATION_PROVIDERS: " HF " })).toEqual(["hf"]);
   });
 
   it("Cloudflare sans Hugging Face fonctionne (et rien du tout donne une liste vide)", () => {
-    expect(ids({ CLOUDFLARE_ACCOUNT_ID: "a", CLOUDFLARE_API_TOKEN: "t" })).toEqual(["cloudflare"]);
+    expect(ids({ CLOUDFLARE_ACCOUNT_ID: "0123456789abcdef0123456789abcdef", CLOUDFLARE_API_TOKEN: "t" })).toEqual(["cloudflare"]);
     expect(ids({})).toEqual([]);
   });
 });

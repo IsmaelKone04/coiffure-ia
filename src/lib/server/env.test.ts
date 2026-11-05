@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { envProblems, hfSteps } from "./env";
+import { cloudflareConfig, envProblems, hfSteps } from "./env";
 
 describe("hfSteps", () => {
   it("vaut 20 par défaut et quand la valeur n'est pas un nombre", () => {
@@ -31,7 +31,7 @@ describe("envProblems", () => {
     expect(envProblems({ HF_API_TOKEN: "hf_a", NEXT_PUBLIC_HF_TOKEN: "x" })).toHaveLength(1);
   });
   it("accepte Cloudflare comme seul moteur, et signale le manque de tout moteur", () => {
-    expect(envProblems({ CLOUDFLARE_ACCOUNT_ID: "a", CLOUDFLARE_API_TOKEN: "t" })).toEqual([]);
+    expect(envProblems({ CLOUDFLARE_ACCOUNT_ID: "0123456789abcdef0123456789abcdef", CLOUDFLARE_API_TOKEN: "t" })).toEqual([]);
     expect(envProblems({})[0]).toMatch(/Aucun moteur/);
   });
   it("signale un Cloudflare à moitié configuré", () => {
@@ -45,5 +45,10 @@ describe("envProblems", () => {
   });
   it("signale GENERATION_PROVIDERS qui exclut tous les moteurs configurés", () => {
     expect(envProblems({ HF_API_TOKEN: "hf_a", GENERATION_PROVIDERS: "cloudflare" })[0]).toMatch(/Aucun moteur/);
+  });
+  it("refuse un identifiant de compte Cloudflare mal formé (jeton collé à sa place) sans le laisser servir", () => {
+    const bad = { HF_API_TOKEN: "hf_a", CLOUDFLARE_ACCOUNT_ID: "cfut_abc", CLOUDFLARE_API_TOKEN: "t" };
+    expect(envProblems(bad)[0]).toMatch(/CLOUDFLARE_ACCOUNT_ID invalide/);
+    expect(cloudflareConfig(bad)).toBeNull();
   });
 });

@@ -43,8 +43,12 @@ export interface CloudflareConfig {
 export function cloudflareConfig(env: Record<string, string | undefined> = process.env): CloudflareConfig | null {
   const accountId = env.CLOUDFLARE_ACCOUNT_ID?.trim();
   const apiToken = env.CLOUDFLARE_API_TOKEN?.trim();
-  return accountId && apiToken ? { accountId, apiToken } : null;
+  // Un identifiant mal formé (typiquement le jeton collé à sa place) finirait dans l'URL, donc dans les erreurs et les journaux.
+  return accountId && apiToken && CF_ACCOUNT_RE.test(accountId) ? { accountId, apiToken } : null;
 }
+
+/** Un identifiant de compte Cloudflare : 32 caractères hexadécimaux. */
+const CF_ACCOUNT_RE = /^[0-9a-f]{32}$/i;
 
 export const HF_STEPS_DEFAULT = 20;
 
@@ -88,13 +92,18 @@ export function envProblems(env: Record<string, string | undefined> = process.en
   if (Boolean(cfAccount) !== Boolean(cfToken)) {
     problems.push("Cloudflare à moitié configuré : CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_API_TOKEN vont ensemble (moteur de secours ignoré).");
   }
+  if (cfAccount && !CF_ACCOUNT_RE.test(cfAccount)) {
+    problems.push(
+      "CLOUDFLARE_ACCOUNT_ID invalide : l'identifiant de compte fait 32 caractères hexadécimaux (le jeton d'API va dans CLOUDFLARE_API_TOKEN). Moteur Cloudflare ignoré.",
+    );
+  }
   const unknown = providerOrder(env).filter((name) => !(PROVIDER_GROUPS as readonly string[]).includes(name));
   if (unknown.length > 0) {
     problems.push(`GENERATION_PROVIDERS : moteur inconnu (${unknown.join(", ")}). Valeurs possibles : ${PROVIDER_GROUPS.join(", ")}.`);
   }
   // Aucun moteur utilisable (ni jeton HF valide, ni Cloudflare complet) : on le dit, sauf si un jeton mal formé a déjà été signalé.
   const configured =
-    (providerOrder(env).includes("hf") && hfTokens(env).length > 0) || (providerOrder(env).includes("cloudflare") && cfAccount && cfToken);
+    (providerOrder(env).includes("hf") && hfTokens(env).length > 0) || (providerOrder(env).includes("cloudflare") && cloudflareConfig(env) !== null);
   if (!configured && problems.length === 0) {
     problems.push("Aucun moteur IA configuré (HF_API_TOKEN, ou CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_API_TOKEN) : la génération renverra 503.");
   }
