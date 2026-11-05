@@ -34,6 +34,8 @@ Node 20.9 ou plus. Sur un poste d'entreprise avec proxy TLS, `npm run dev` activ
 | `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_API_TOKEN` | non, recommandé | moteur de secours gratuit (voir « Quota IA ») |
 | `HF_API_TOKEN_2` … `_5` | non | jetons Hugging Face de relais (comptes de personnes réelles de l'équipe) |
 | `GENERATION_PROVIDERS` | non | ordre d'essai des moteurs, défaut `hf,cloudflare` |
+| `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_SECONDS` | non | plafond par visiteur, défaut 8 requêtes par 600 s ; ex. `4` et `86400` pour 4 essais par jour |
+| `HF_STEPS` | non | étapes de calcul demandées à Hugging Face, 8 à 30, défaut 20 (moins = plus d'essais par jour, rendu un peu moins fin) |
 | `HF_SPACE_ID` | non | Space d'inpainting (défaut `diffusers/stable-diffusion-xl-inpainting`) |
 | `HF_TRYON_SPACE_ID` | non | Space d'essayage vestimentaire |
 | `UPSTASH_REDIS_REST_URL` / `_TOKEN` | non, recommandé en prod | limite de débit partagée entre instances |
@@ -66,7 +68,13 @@ L'appli essaie donc plusieurs moteurs dans l'ordre (`src/lib/server/fallback.ts`
 Quand un moteur répond « quota épuisé », il est mis de côté jusqu'à son renouvellement : les demandes suivantes passent directement au moteur suivant, sans attendre un refus de plus.
 Si tous sont épuisés, l'utilisateur voit « réessayez dans … ». Le journal (`generate.ok`) indique le moteur utilisé. Pour tester un moteur seul : `GENERATION_PROVIDERS=cloudflare npm run dev`.
 
-Pour passer à plus de volume, par ordre de simplicité : Hugging Face PRO (environ 9 $/mois), ou ajouter un moteur payant à l'unité (une classe `InpaintProvider` à écrire, voir `cloudflareAi.ts`).
+**Aucune dépense n'est nécessaire ni déclenchée par le code** : Render est en offre gratuite, le compte Hugging Face reste gratuit (sans PRO ni crédits, un quota épuisé se traduit par un refus, jamais par une facture) et l'offre gratuite de Cloudflare s'arrête à sa limite quotidienne. Pour tirer le plus du gratuit :
+
+- baisser `HF_STEPS` (par exemple 14) : le quota se compte en secondes de GPU, donc chaque essai coûte moins ;
+- resserrer le plafond par visiteur : par défaut 8 requêtes par 10 minutes, ce qui laisse une seule personne vider le quota commun (quelques dizaines d'essais par jour). `RATE_LIMIT_MAX=4` et `RATE_LIMIT_WINDOW_SECONDS=86400` donnent 4 essais par jour et par visiteur ;
+- ajouter le moteur Cloudflare (gratuit) comme relais.
+
+Les options payantes, si un jour le budget change : Hugging Face PRO (environ 9 $/mois, 40 min/jour) ou un moteur facturé à l'image (une classe `InpaintProvider` à écrire, voir `cloudflareAi.ts`).
 
 ## Architecture rapide
 

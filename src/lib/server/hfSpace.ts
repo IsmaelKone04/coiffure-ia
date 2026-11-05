@@ -11,6 +11,8 @@ export interface InpaintRequest {
   prompt: string;
   negativePrompt: string;
   timeoutMs: number;
+  /** Étapes de calcul du Space (défaut 20) ; voir `hfSteps`. */
+  steps?: number;
 }
 
 interface GradioFile {
@@ -170,7 +172,7 @@ export async function inpaint(req: InpaintRequest): Promise<Buffer> {
       prompt: req.prompt,
       negative_prompt: req.negativePrompt,
       guidance_scale: 7.5,
-      steps: 20,
+      steps: req.steps ?? 20,
       strength: 0.99,
       scheduler: "EulerDiscreteScheduler",
     },

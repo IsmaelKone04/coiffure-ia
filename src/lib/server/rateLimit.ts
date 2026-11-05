@@ -1,8 +1,24 @@
 import "server-only";
 
-const WINDOW_SECONDS = 10 * 60;
-const WINDOW_MS = WINDOW_SECONDS * 1000;
-const MAX_PER_WINDOW = 8;
+const DEFAULT_WINDOW_SECONDS = 10 * 60;
+const DEFAULT_MAX_PER_WINDOW = 8;
+
+/** Entier strictement positif lu dans l'environnement, sinon la valeur par défaut. */
+function positiveInt(raw: string | undefined, fallback: number): number {
+  const n = Number.parseInt(raw?.trim() ?? "", 10);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+/**
+ * Plafond par visiteur : `RATE_LIMIT_MAX` requêtes par fenêtre de `RATE_LIMIT_WINDOW_SECONDS` (défaut 8 par 10 minutes).
+ * Le quota IA gratuit est commun à tous : pour le ménager, on peut resserrer, par exemple 4 requêtes par 86400 s (un jour).
+ */
+export function rateLimits(env: Record<string, string | undefined> = process.env): { max: number; windowSeconds: number } {
+  return {
+    max: positiveInt(env.RATE_LIMIT_MAX, DEFAULT_MAX_PER_WINDOW),
+    windowSeconds: positiveInt(env.RATE_LIMIT_WINDOW_SECONDS, DEFAULT_WINDOW_SECONDS),
+  };
+}
 
 const hits = new Map<string, number[]>();
 
@@ -12,35 +28,38 @@ const hits = new Map<string, number[]>();
  * Renvoie le nombre de secondes à attendre, ou 0 si la requête passe.
  */
 export function checkRateLimitMemory(key: string, now = Date.now()): number {
-  const recent = (hits.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (recent.length >= MAX_PER_WINDOW) {
+  const { max, windowSeconds } = rateLimits();
+  const windowMs = windowSeconds * 1000;
+  const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
+  if (recent.length >= max) {
     hits.set(key, recent);
-    return Math.ceil((recent[0] + WINDOW_MS - now) / 1000);
+    return Math.ceil((recent[0] + windowMs - now) / 1000);
   }
   recent.push(now);
   hits.set(key, recent);
 
   // Évite que la table grossisse indéfiniment sur une instance longue.
   if (hits.size > 5000) {
-    for (const [k, times] of hits) if (times.every((t) => now - t >= WINDOW_MS)) hits.delete(k);
+    for (const [k, times] of hits) if (times.every((t) => now - t >= windowMs)) hits.delete(k);
   }
   return 0;
 }
 
 /**
  * Compteur partagé entre toutes les instances via l'API REST d'Upstash Redis (offre gratuite, compatible Vercel KV).
- * Fenêtre fixe de 10 minutes : INCR, puis EXPIRE à la première requête de la fenêtre, TTL pour le délai d'attente.
+ * Fenêtre fixe (10 minutes par défaut) : INCR, puis EXPIRE à la première requête de la fenêtre, TTL pour le délai d'attente.
  * Renvoie null si le service est injoignable : l'appelant retombe alors sur le limiteur mémoire plutôt que de bloquer tout le monde.
  */
 async function checkRateLimitRemote(key: string, url: string, token: string): Promise<number | null> {
   try {
+    const { max, windowSeconds } = rateLimits();
     const redisKey = `coiffureia:rl:${key}`;
     const res = await fetch(`${url.replace(/\/$/, "")}/pipeline`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify([
         ["INCR", redisKey],
-        ["EXPIRE", redisKey, WINDOW_SECONDS, "NX"],
+        ["EXPIRE", redisKey, windowSeconds, "NX"],
         ["TTL", redisKey],
       ]),
       signal: AbortSignal.timeout(2000),
@@ -50,8 +69,8 @@ async function checkRateLimitRemote(key: string, url: string, token: string): Pr
     const count = Number(out[0]?.result);
     const ttl = Number(out[2]?.result);
     if (!Number.isFinite(count)) return null;
-    if (count <= MAX_PER_WINDOW) return 0;
-    return Number.isFinite(ttl) && ttl > 0 ? ttl : WINDOW_SECONDS;
+    if (count <= max) return 0;
+    return Number.isFinite(ttl) && ttl > 0 ? ttl : windowSeconds;
   } catch {
     return null;
   }

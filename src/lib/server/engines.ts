@@ -1,6 +1,6 @@
 import "server-only";
 import { cloudflareInpaint } from "./cloudflareAi";
-import { cloudflareConfig, getSpaceId, hfTokens, providerOrder } from "./env";
+import { cloudflareConfig, getSpaceId, hfSteps, hfTokens, providerOrder } from "./env";
 import type { InpaintProvider } from "./fallback";
 import { inpaint as hfInpaint } from "./hfSpace";
 
@@ -12,7 +12,7 @@ import { inpaint as hfInpaint } from "./hfSpace";
 export function buildProviders(env: Record<string, string | undefined> = process.env): InpaintProvider[] {
   const hf: InpaintProvider[] = hfTokens(env).map(({ id, token }) => ({
     id,
-    inpaint: (input) => hfInpaint({ spaceId: getSpaceId(), token, ...input }),
+    inpaint: (input) => hfInpaint({ spaceId: getSpaceId(), token, steps: hfSteps(env), ...input }),
   }));
 
   const cf = cloudflareConfig(env);

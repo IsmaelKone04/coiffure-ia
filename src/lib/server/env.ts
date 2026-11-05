@@ -46,6 +46,17 @@ export function cloudflareConfig(env: Record<string, string | undefined> = proce
   return accountId && apiToken ? { accountId, apiToken } : null;
 }
 
+export const HF_STEPS_DEFAULT = 20;
+
+/**
+ * Nombre d'étapes de calcul demandées au Space (`HF_STEPS`, 8 à 30, défaut 20).
+ * Le quota ZeroGPU se compte en secondes de GPU, proportionnelles aux étapes : moins d'étapes = plus d'essais par jour, au prix d'un rendu un peu moins fin.
+ */
+export function hfSteps(env: Record<string, string | undefined> = process.env): number {
+  const n = Number.parseInt(env.HF_STEPS?.trim() ?? "", 10);
+  return Number.isFinite(n) ? Math.min(30, Math.max(8, n)) : HF_STEPS_DEFAULT;
+}
+
 /** Familles de moteurs reconnues par `GENERATION_PROVIDERS`. */
 export const PROVIDER_GROUPS = ["hf", "cloudflare"] as const;
 

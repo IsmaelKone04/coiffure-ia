@@ -1,5 +1,33 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { checkRateLimit, checkRateLimitMemory } from "./rateLimit";
+import { checkRateLimit, checkRateLimitMemory, rateLimits } from "./rateLimit";
+
+describe("rateLimits", () => {
+  it("vaut 8 requêtes par 10 minutes par défaut, et ignore les valeurs invalides", () => {
+    expect(rateLimits({})).toEqual({ max: 8, windowSeconds: 600 });
+    expect(rateLimits({ RATE_LIMIT_MAX: "abc", RATE_LIMIT_WINDOW_SECONDS: "0" })).toEqual({ max: 8, windowSeconds: 600 });
+    expect(rateLimits({ RATE_LIMIT_MAX: "-3" })).toEqual({ max: 8, windowSeconds: 600 });
+  });
+  it("accepte un plafond journalier plus strict", () => {
+    expect(rateLimits({ RATE_LIMIT_MAX: "4", RATE_LIMIT_WINDOW_SECONDS: "86400" })).toEqual({ max: 4, windowSeconds: 86400 });
+  });
+});
+
+describe("checkRateLimitMemory avec plafond configuré", () => {
+  afterEach(() => {
+    delete process.env.RATE_LIMIT_MAX;
+    delete process.env.RATE_LIMIT_WINDOW_SECONDS;
+  });
+  it("bloque dès la 3e requête et indique le délai en heures", () => {
+    process.env.RATE_LIMIT_MAX = "2";
+    process.env.RATE_LIMIT_WINDOW_SECONDS = "86400";
+    const t0 = 5_000_000;
+    expect(checkRateLimitMemory("ip-cfg", t0)).toBe(0);
+    expect(checkRateLimitMemory("ip-cfg", t0 + 1)).toBe(0);
+    const wait = checkRateLimitMemory("ip-cfg", t0 + 2);
+    expect(wait).toBeGreaterThan(3600);
+    expect(wait).toBeLessThanOrEqual(86400);
+  });
+});
 
 describe("checkRateLimitMemory", () => {
   it("laisse passer 8 requêtes puis bloque la 9e avec un délai d'attente", () => {

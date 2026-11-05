@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { envProblems } from "./env";
+import { envProblems, hfSteps } from "./env";
+
+describe("hfSteps", () => {
+  it("vaut 20 par défaut et quand la valeur n'est pas un nombre", () => {
+    expect(hfSteps({})).toBe(20);
+    expect(hfSteps({ HF_STEPS: "beaucoup" })).toBe(20);
+    expect(hfSteps({ HF_STEPS: "" })).toBe(20);
+  });
+  it("accepte une valeur valide et borne les extrêmes", () => {
+    expect(hfSteps({ HF_STEPS: "14" })).toBe(14);
+    expect(hfSteps({ HF_STEPS: " 16 " })).toBe(16);
+    expect(hfSteps({ HF_STEPS: "2" })).toBe(8);
+    expect(hfSteps({ HF_STEPS: "500" })).toBe(30);
+  });
+});
 
 describe("envProblems", () => {
   it("accepte une configuration minimale correcte", () => {
