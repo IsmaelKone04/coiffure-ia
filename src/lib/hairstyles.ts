@@ -4,14 +4,14 @@ const QUALITY = "photorealistic, natural hair texture, studio lighting, high det
 
 export const HAIRSTYLES: Hairstyle[] = [
   { id: "pixie-blonde", label: "Pixie blonde", category: "femme", prompt: `short platinum blonde pixie cut, ${QUALITY}`, swatch: ["#f5e3b5", "#d9b46a"] },
-  { id: "carre-plongeant", label: "Carré plongeant brun", category: "femme", prompt: `sleek dark brown angled bob haircut, ${QUALITY}`, swatch: ["#6b4a36", "#2e1f17"] },
-  { id: "boucles-naturelles", label: "Boucles naturelles", category: "femme", prompt: `voluminous natural curly hair, defined coils, ${QUALITY}`, swatch: ["#4a3328", "#1c120d"] },
-  { id: "longs-ondules", label: "Longs ondulés cuivrés", category: "femme", prompt: `long wavy copper red hair, ${QUALITY}`, swatch: ["#d9773f", "#8a3b1c"] },
+  { id: "carre-plongeant", label: "Carré plongeant brun", category: "femme", prompt: `sleek dark brown angled bob haircut, ${QUALITY}`, swatch: ["#6b4a36", "#2e1f17"], reach: { side: 0.15, drop: 0.2 } },
+  { id: "boucles-naturelles", label: "Boucles naturelles", category: "femme", prompt: `voluminous natural curly hair, defined coils, ${QUALITY}`, swatch: ["#4a3328", "#1c120d"], reach: { volume: 0.2 } },
+  { id: "longs-ondules", label: "Longs ondulés cuivrés", category: "femme", prompt: `long wavy copper red hair, ${QUALITY}`, swatch: ["#d9773f", "#8a3b1c"], reach: { side: 0.3, drop: 0.8 } },
   { id: "degrade-americain", label: "Dégradé américain", category: "homme", prompt: `men's low skin fade haircut, short textured top, ${QUALITY}`, swatch: ["#3a3a3a", "#111111"] },
   { id: "buzz-cut", label: "Buzz cut", category: "homme", prompt: `men's buzz cut, very short even hair, ${QUALITY}`, swatch: ["#5a4a3e", "#2a221c"] },
-  { id: "pompadour", label: "Pompadour", category: "homme", prompt: `men's classic pompadour, slicked back volume, ${QUALITY}`, swatch: ["#2b2118", "#0d0a07"] },
+  { id: "pompadour", label: "Pompadour", category: "homme", prompt: `men's classic pompadour, slicked back volume, ${QUALITY}`, swatch: ["#2b2118", "#0d0a07"], reach: { volume: 0.12 } },
   { id: "locks", label: "Dreadlocks (locs)", category: "mixte", prompt: `shoulder length dreadlocks, neat black locs, ${QUALITY}`, swatch: ["#3d2a1e", "#140d08"], reach: { side: 0.25, drop: 0.35 } },
-  { id: "mulet-moderne", label: "Mulet moderne", category: "mixte", prompt: `modern textured mullet haircut, ${QUALITY}`, swatch: ["#8b6b4f", "#3e2c1f"] },
+  { id: "mulet-moderne", label: "Mulet moderne", category: "mixte", prompt: `modern textured mullet haircut, ${QUALITY}`, swatch: ["#8b6b4f", "#3e2c1f"], reach: { side: 0.15, drop: 0.3 } },
 
   // Coiffures populaires en Côte d'Ivoire. Les noms sont ceux utilisés dans les salons d'Abidjan.
   { id: "nappy", label: "Nappy", category: "mixte", prompt: `natural nappy afro hair, short coily 4C texture, rounded shape, ${QUALITY}`, swatch: ["#2a1d15", "#0b0705"], reach: { volume: 0.2 } },
