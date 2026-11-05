@@ -6,6 +6,7 @@ import { isImageFile, loadWorkCanvas } from "@/lib/image";
 import { loadPhoto, removePhoto, savePhoto } from "@/lib/photoStore";
 import { DEFAULT_COLOR_ID } from "@/lib/hairColors";
 import { getHairstyle } from "@/lib/hairstyles";
+import { newId } from "@/lib/id";
 import { buildStyleMask, editedMask, preloadSegmenterWhenIdle, segmentHair, type HairMask } from "@/lib/segmentation";
 import type { StudioStatus } from "@/types/studio";
 
@@ -286,7 +287,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       .then((maskBlob) => generateHairstyle({ photo: file, mask: maskBlob, styleId, colorId: color, signal: controller.signal }))
       .then((blob) => {
         if (controller.signal.aborted) return;
-        const item: ResultView = { id: crypto.randomUUID(), blob, url: URL.createObjectURL(blob), styleId, colorId: color };
+        const item: ResultView = { id: newId(), blob, url: URL.createObjectURL(blob), styleId, colorId: color };
         setGeneration((prev) => ({
           file,
           phase: "done",
